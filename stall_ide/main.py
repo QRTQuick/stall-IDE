@@ -3,7 +3,7 @@ import os
 import subprocess
 from PyQt5.QtWidgets import (QApplication, QMainWindow, QAction, QFileDialog, 
                              QMessageBox, QSplitter, QVBoxLayout, QWidget, QToolBar,
-                             QTabWidget)
+                             QTabWidget, QDialog)
 from PyQt5.QtCore import Qt, QSize
 import qtawesome as qta
 
@@ -19,6 +19,8 @@ except ImportError:
 from stall_ide.editor import PythonEditor
 from stall_ide.terminal import TerminalWidget
 from stall_ide.pip_manager import PipManager
+from stall_ide.splash_screen import SplashScreen
+from stall_ide.terms import STUDIO, TermsDialog, terms_accepted
 
 class StallIDE(QMainWindow):
     def __init__(self):
@@ -118,6 +120,14 @@ class StallIDE(QMainWindow):
         self.act_pip = QAction(qta.icon('fa5s.box', color='#e5c07b'), "Pip Manager", self)
         self.act_pip.triggered.connect(self.show_pip_manager)
 
+        self.act_terms = QAction(qta.icon('fa5s.balance-scale', color='#ccc'),
+                                 "Terms && Conditions", self)
+        self.act_terms.triggered.connect(self.show_terms)
+
+        self.act_about = QAction(qta.icon('fa5s.info-circle', color='#61afef'),
+                                 "About Stall IDE", self)
+        self.act_about.triggered.connect(self.show_about)
+
     def setup_menus(self):
         menubar = self.menuBar()
 
@@ -135,6 +145,11 @@ class StallIDE(QMainWindow):
         tools_menu.addAction(self.act_run)
         tools_menu.addAction(self.act_pip)
 
+        help_menu = menubar.addMenu("Help")
+        help_menu.addAction(self.act_terms)
+        help_menu.addSeparator()
+        help_menu.addAction(self.act_about)
+
     def setup_toolbar(self):
         toolbar = QToolBar("Main Toolbar")
         toolbar.setIconSize(QSize(20, 20))
@@ -146,6 +161,8 @@ class StallIDE(QMainWindow):
         toolbar.addSeparator()
         toolbar.addAction(self.act_run)
         toolbar.addAction(self.act_pip)
+        toolbar.addSeparator()
+        toolbar.addAction(self.act_terms)
 
     def get_current_editor(self):
         return self.editor_tabs.currentWidget()
@@ -228,11 +245,53 @@ class StallIDE(QMainWindow):
         self.pip_manager_window.show()
         self.pip_manager_window.list_packages()
 
+    def show_terms(self):
+        dialog = TermsDialog(self, require_acceptance=False)
+        dialog.exec_()
+
+    def show_about(self):
+        QMessageBox.about(
+            self,
+            "About Stall IDE",
+            "<h3>Stall IDE &mdash; Python Edition</h3>"
+            "<p>A Python-focused desktop IDE with an integrated editor, "
+            "terminal and package manager.</p>"
+            "<p>Built by <b>{}</b>.</p>".format(STUDIO),
+        )
+
 def run():
     app = QApplication(sys.argv)
-    
-    window = StallIDE()
-    window.show()
+    app.setApplicationName("Stall IDE")
+    app.setOrganizationName("Quick Red Tech")
+
+    # Keep strong references alive for the whole session: the splash hands off
+    # to the main window before it destroys itself.
+    session = {"window": None}
+
+    splash = SplashScreen()
+
+    def on_splash_entered():
+        # First launch (or updated terms): gate the IDE behind acceptance.
+        if not terms_accepted():
+            dialog = TermsDialog(require_acceptance=True)
+            if dialog.exec_() != QDialog.Accepted:
+                # Declined -> play the leaving animation and quit.
+                splash.finish()
+                return
+
+        window = StallIDE()
+        session["window"] = window
+        window.show()
+        splash.finish(window)
+
+    def on_splash_finished():
+        if session["window"] is None:
+            app.quit()
+
+    splash.entered.connect(on_splash_entered)
+    splash.finished.connect(on_splash_finished)
+    splash.show()
+
     sys.exit(app.exec_())
 
 if __name__ == "__main__":
