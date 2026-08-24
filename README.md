@@ -3,6 +3,12 @@
 A beautifully crafted IDE dedicated to Python programming, explicitly designed for Windows.
 
 ## Features
+- **Animated Splash Screen**: On launch a frameless splash card fades and scales in, shows the
+  *Quick Red Tech Software Development Studios* branding in the brand red, then eases out to
+  reveal the IDE. Clicking it skips the animation.
+- **Terms & Conditions**: A first-run gate asks you to read and accept the Terms & Conditions;
+  the decision is stored so it only shows once. The full terms stay available later under
+  **Help → Terms & Conditions**.
 - **Code Editor**: Robust code editing capabilities powered by QScintilla with syntax highlighting for Python.
 - **In-Built Terminal**: Integrated command prompt / shell access for running your commands without leaving the editor.
 - **Pip Manager**: A visual UI to list, install, and uninstall pip packages seamlessly without any lagging or thread blocking.
